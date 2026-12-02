@@ -1,0 +1,95 @@
+# WMS — primeira entrega
+
+O repositório originalmente continha somente um README de campanha. A aplicação adicionada usa React, TypeScript, Vite, TanStack Router e Tailwind. O README original foi preservado.
+
+## Entregas e limites
+
+1. Esta entrega: base executável, modo de demonstração, Auth Supabase, roles, produtos, códigos alternativos no cadastro, Expedição, importação de XML, bipagem unitária, pausa, desfazer, divergência textual, liberação por supervisor, baixa transacional e consulta básica de movimentações.
+2. Próxima etapa: etiquetas/Code128/QR/impressão, editor de modelos, inventário completo, recebimento por bipagem, estornos, CSV, edição de produtos, fotos e políticas do Storage, zerar item com auditoria, vincular código durante conferência, lote permitido por perfil e configurações de finalização.
+3. Integração: ErpConnector, Bling v3, OAuth, secrets, fila/retry, importação de produtos, cron, webhook validado, logs, situações configuráveis e fonte da verdade do estoque.
+4. Notificações, rastreio, templates, relatórios/exportações e administração de usuários pela interface.
+
+Não existem chamadas Bling nem mensagens simuladas apresentadas como enviadas. As páginas das etapas futuras não foram adicionadas como botões sem função.
+
+## Executar a aplicação
+
+- Instale as dependências com `npm install`.
+- Execute `npm run dev`.
+- Para gerar a aplicação e verificar tipos: `npm run build`.
+- O plugin do TanStack gera `src/routeTree.gen.ts` durante dev/build; esse arquivo não é editado manualmente.
+- Nenhum destes comandos foi executado como parte desta entrega.
+
+Sem as duas variáveis Supabase, a aplicação abre a demonstração local. Ela usa localStorage, mostra uma faixa explícita e não oferece garantias multiusuário. Use apenas dados fictícios; XML importado na demonstração permanece no navegador. Restaurar exemplos apaga os dados locais desse modo. O tempo da demonstração é o intervalo desde o início; no backend é a soma das sessões, sem pausas.
+
+## Preparar Supabase
+
+A migration é uma proposta versionada para um projeto novo. Não pressupõe um banco aplicado e não deve ser executada sobre tabelas existentes com os mesmos nomes sem revisão.
+
+1. Aplique `supabase/migrations/20260301000000_wms_core.sql` pelo fluxo de migrations do projeto ou pelo editor SQL do Supabase.
+2. Configure `.env` usando `.env.example`, com URL e chave pública/anon do projeto. Jamais use `service_role`, Client Secret do Bling ou tokens de provedores em variáveis VITE.
+3. Configure a URL do site e URLs de redirecionamento permitidas em Supabase Auth. O cadastro usa `signUp`; login usa `signInWithPassword`; saída usa `signOut`; a sessão usa `getSession` e `onAuthStateChange`.
+4. Crie a primeira conta pela aplicação e confirme o e-mail quando exigido. O trigger cria o perfil como `conferente`, ignorando qualquer role enviada nos metadados.
+5. No editor SQL administrativo, promova uma conta real:
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = (select id from auth.users where email = 'EMAIL_REAL_DO_ADMIN');
+```
+
+Para supervisores, use `supervisor`. Para remover privilégios, use `conferente`. A interface recarrega a role na próxima sessão; permissões de escrita são verificadas em cada RPC, independentemente da interface.
+
+6. Em homologação, execute opcionalmente `supabase/seed.sql`. Não cria senhas nem contas. Não é aplicado automaticamente e não deve alimentar produção.
+7. Para hospedagem estática, mantenha fallback de rotas para `index.html`.
+
+## Fluxos disponíveis
+
+- Bipe `1042`, `3512` ou a chave fictícia de 44 dígitos `1` para abrir o primeiro exemplo. Busca exata consulta os pedidos carregados independentemente dos filtros; códigos ambíguos nunca abrem um pedido arbitrário.
+- Bipe `7891000000015` cinco vezes e `7891000000022` duas vezes. Também são aceitos `LAPIS-HB` e `CADERNO-80`.
+- Uma sexta unidade de lápis deve ser recusada; código desconhecido e produto fora do pedido geram alerta e evento persistido no backend.
+- A confirmação é explícita: botão ou F9. Não imprime etiqueta nesta etapa.
+- F2 foca leitor, F4 desfaz o último bipe da sessão ativa, F8 pausa preservando quantidades. O foco retorna após leituras e cliques no fundo da bancada, sem impedir o acesso aos botões.
+- Leituras são enfileiradas no navegador e processadas individualmente. Sem conexão não há confirmação otimista nem bipagem offline. Após erro de rede, confira o contador antes de repetir a leitura, pois uma resposta pode se perder depois de o servidor confirmar a transação.
+- Supervisor/admin podem liberar um pedido travado ou com divergência; a sessão anterior é encerrada e o operador antigo não consegue continuar escrevendo.
+- Produtos novos de XML iniciam com saldo zero. Um supervisor registra a entrada em Estoque antes da finalização.
+- O ajuste de saldo exige motivo e sempre gera movimentação. Estoque negativo é bloqueado. Cancelamento com estorno e seleção de estoque mestre ainda não estão disponíveis.
+
+## XML
+
+Até 20 arquivos por seleção, 5 MB por arquivo, uma NF-e por arquivo. Lê produtos, EAN, quantidade, unidade, destinatário, documento, contato, endereço, emissão, número/série, chave, transportadora, valor total e observações. O número da NF é usado como identificador inicial do pedido quando não há ERP.
+
+Rejeita XML inválido, DTD/entidades, chave fora do formato de 44 dígitos, itens sem identificação e quantidades não inteiras. Não verifica assinatura digital ou autorização fiscal: a importação é operacional, não substitui validação na SEFAZ. Itens repetidos pelo mesmo SKU são agrupados quando os códigos coincidem.
+
+A chave é única. Reimportar só atualiza pedido aguardando sem unidades já bipadas. Pedido em conferência, divergente ou concluído não é sobrescrito. Arquivo com conflito de cadastro é revertido inteiro; outros arquivos da seleção podem ser importados e têm resultado individual informado.
+
+## Garantias do backend proposto
+
+- RLS habilitada em todas as tabelas desta migration.
+- Sem escrita direta para anon/authenticated; todas as alterações passam pela função `wms_command`.
+- Auth e role são obtidos da sessão, nunca do payload.
+- Lock de linha do pedido serializa bipagem, desfazer, pausa, liberação e finalização.
+- Uma sessão ativa por pedido, com conferente e início/fim.
+- Finalização valida quantidades no servidor e bloqueia produtos em ordem determinística.
+- Estoque, kardex, encerramento e status são atualizados numa única transação; falha em qualquer produto reverte tudo.
+- Índice único impede duas saídas por produto/pedido; repetir finalização após conclusão é recusado, sem nova baixa.
+- EAN/alias não pode colidir com SKU ou alias de outro produto através da RPC.
+- Erros de leitura são retornos normais da função para que o evento de tentativa não seja perdido por rollback.
+- Realtime publica pedidos, itens e produtos; há atualização periódica como apoio. Os cadastros complementares são recarregados junto com os pedidos.
+
+A aplicação inicial é limitada a menos de 500 pedidos e menos de 1.000 produtos, códigos e itens carregados. Ao atingir um limite, bloqueia a visão operacional em vez de apresentar itens incompletos. Paginação e busca exata server-side precisam ser adicionadas antes de aumentar o volume ou implantar numa operação de grande porte. O kardex mostra as 200 movimentações mais recentes.
+
+## Roteiro de validação pendente
+
+Nenhum build, teste automatizado ou SQL foi executado nesta entrega. Antes de produção, validar:
+
+- Compilação e geração de rotas.
+- Cadastro, confirmação de e-mail, login, logout e promoção administrativa.
+- Dois usuários tentando reservar o mesmo pedido.
+- Conferente tentando chamar diretamente ações administrativas e escrever nas tabelas.
+- Bipectagem excedente, código desconhecido, código de outro pedido e desfazer.
+- Finalizações concorrentes de pedidos que compartilham um produto.
+- Saldo insuficiente no último produto: nenhum saldo anterior deve permanecer alterado.
+- Repetição de finalização: não pode duplicar movimentações.
+- XML duplicado, namespace, XML inválido e SKU/EAN conflitantes.
+- Realtime em duas sessões e perda de conexão durante um bipe.
+- Leitor físico, som, foco, tablet, atalhos e acessibilidade.
