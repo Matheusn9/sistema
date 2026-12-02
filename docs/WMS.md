@@ -14,11 +14,26 @@ As etiquetas são internas, não etiquetas de postagem. No modo demonstração i
 
 A ausência de src/routeTree.gen.ts na lista de arquivos versionados não comprova erro de build: vite.config.ts já inclui o plugin gerador do TanStack. O arquivo deve ser produzido automaticamente em dev/build e não deve ser escrito manualmente.
 
+### Continuação operacional: parte 1 de 3
+
+Esta continuação acrescenta recursos completos no ambiente compartilhado, sem simular integração com transportadoras ou ERP:
+
+- Despacho manual nos detalhes de pedidos conferidos, restrito a supervisor/admin. Exige transportadora e confirmação de entrega física; rastreio é opcional. Atualiza status, transportadora, rastreio e updated_at, sem uma segunda baixa de estoque. Repetir os mesmos dados de um despacho já registrado não duplica a operação; dados diferentes são recusados após despacho.
+- Histórico de conferência com as 100 ocorrências mais recentes de cada categoria: sessões, leituras/desfazimentos e divergências. Conferentes veem apenas os registros permitidos pela RLS existente; gestores podem consultar todos os operadores. A consulta de novos bipes é manual pelo botão Atualizar histórico.
+- Abertura dos detalhes de pedidos divergentes e cancelados sem iniciar conferência. A liberação de divergências continua na lista, restrita a gestores.
+- Módulo Usuários para administradores, com paginação de 25 perfis e alteração de papel de contas existentes. Não permite alterar o próprio acesso, preserva ao menos um administrador e recusa sobrescrita quando o papel foi alterado desde a leitura. Não cria senhas nem consulta credenciais.
+
+Aplique, pelo fluxo administrativo de migrations e após revisão, 20260302000000_wms_operations.sql depois da migration principal. Não há evidência de execução de migrations, build ou testes nesta entrega. As novas telas compartilhadas usam as tabelas e colunas declaradas no SQL versionado; isso não comprova o esquema aplicado.
+
+O despacho é um registro manual, sem emissão de frete, notificação, confirmação de entrega ao destinatário ou sincronização. Não há campo dedicado de autor/data de despacho nem histórico de mudanças de papéis nesta etapa; updated_at não deve ser apresentado como comprovante de transporte. O histórico exibido é o da conferência.
+
+A mudança de papel é aplicada às validações do servidor; não revoga a sessão. Os menus são atualizados ao sair e entrar novamente. Usuários não permite bloquear, excluir ou convidar contas. O primeiro administrador continua sendo promovido pelo procedimento administrativo descrito abaixo. Demonstração local não apresenta estes novos módulos compartilhados nem gera registros fictícios para eles.
+
 ### Trabalho restante
 
-Parte 2: integração Bling v3 com OAuth e tokens protegidos, Edge Functions, filas/retry, importação e sincronização, configurações de estoque mestre, etiquetas reais da transportadora e registro de despacho.
+Parte 2: integração Bling v3 com OAuth e tokens protegidos, Edge Functions, filas/retry, importação e sincronização, configurações de estoque mestre e etiquetas reais da transportadora. O despacho manual não substitui esta integração.
 
-Parte 3: edição de produtos, recebimento por bipagem, inventário e estornos, Storage e fotos, auditoria ampliada, administração de usuários, notificações, relatórios e paginação operacional. Esses recursos ainda não estão implementados.
+Parte 3: edição de produtos, recebimento por bipagem, inventário e estornos, Storage e fotos, auditoria ampliada de transporte e administração, notificações, relatórios e paginação operacional dos pedidos e catálogo. Esses recursos ainda não estão implementados. A paginação de perfis não remove os limites de carga existentes em loadStore.
 
 A configuração existente continua necessária para o ambiente compartilhado. Esta continuação não modifica o SQL nem pressupõe migrations aplicadas. Não houve execução de build ou testes. Antes de produção, validar também a leitura das etiquetas na impressora e leitor usados na bancada, a impressão de uma única página, o fechamento do diálogo por Escape, a navegação por teclado e a abertura dos CSV em planilhas sem execução de fórmulas.
 
@@ -29,7 +44,7 @@ O repositório originalmente continha somente um README de campanha. A aplicaç�
 1. Esta entrega: base executável, modo de demonstração, Auth Supabase, roles, produtos, códigos alternativos no cadastro, Expedição, importação de XML, bipagem unitária, pausa, desfazer, divergência textual, liberação por supervisor, baixa transacional e consulta básica de movimentações.
 2. Disponíveis na continuação: etiqueta interna Code128 com impressão e CSV de pedidos filtrados. Ainda pendentes: etiquetas de transportadora/QR, editor de modelos, inventário completo, recebimento por bipagem, estornos, demais exportações CSV, edição de produtos, fotos e políticas do Storage, zerar item com auditoria, vincular código durante conferência, lote permitido por perfil e configurações de finalização.
 3. Integração: ErpConnector, Bling v3, OAuth, secrets, fila/retry, importação de produtos, cron, webhook validado, logs, situações configuráveis e fonte da verdade do estoque.
-4. Notificações, rastreio, templates, relatórios/exportações e administração de usuários pela interface.
+4. Disponíveis nesta continuação: registro manual de rastreio/despacho, consulta de histórico de conferência e administração de papéis pela interface. Permanecem pendentes notificações, acompanhamento de entregas, templates, relatórios avançados e gestão do ciclo de vida das contas.
 
 Não existem chamadas Bling nem mensagens simuladas apresentadas como enviadas. As páginas das etapas futuras não foram adicionadas como botões sem função.
 
@@ -87,7 +102,7 @@ A chave é única. Reimportar só atualiza pedido aguardando sem unidades já bi
 ## Garantias do backend proposto
 
 - RLS habilitada em todas as tabelas desta migration.
-- Sem escrita direta para anon/authenticated; todas as alterações passam pela função `wms_command`.
+- Sem escrita direta para anon/authenticated; alterações operacionais passam por `wms_command`, despacho por `wms_dispatch` e mudanças de papéis por `wms_set_role`. Todas validam a sessão e as permissões no servidor.
 - Auth e role são obtidos da sessão, nunca do payload.
 - Lock de linha do pedido serializa bipagem, desfazer, pausa, liberação e finalização.
 - Uma sessão ativa por pedido, com conferente e início/fim.
@@ -115,3 +130,10 @@ Nenhum build, teste automatizado ou SQL foi executado nesta entrega. Antes de pr
 - XML duplicado, namespace, XML inválido e SKU/EAN conflitantes.
 - Realtime em duas sessões e perda de conexão durante um bipe.
 - Leitor físico, som, foco, tablet, atalhos e acessibilidade.
+- Aplicação sequencial das duas migrations em homologação.
+- Despacho recusado para conferentes e pedidos não conferidos, inclusive via RPC direta.
+- Dois gestores despachando o mesmo pedido: apenas uma transição e nenhuma movimentação adicional de estoque.
+- Repetição do despacho com dados iguais após perda da resposta; rejeição de alteração de dados em pedido já despachado.
+- Histórico com leituras recusadas, desfazimentos, sessões pausadas e divergências resolvidas; RLS de conferente versus gestor.
+- Administração de papéis recusada para supervisor/conferente, alteração do próprio acesso bloqueada e conflito de edição detectado.
+- Paginação dos perfis, atualização de menus após novo login e negação de escritas administrativas após rebaixamento do papel.
