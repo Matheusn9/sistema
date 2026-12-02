@@ -1,11 +1,33 @@
-# WMS — primeira entrega
+# WMS — base operacional e continuação
+
+## Continuação: parte 1 de 3
+
+Adicionados nesta continuação:
+
+- Etiqueta interna de identificação 100 × 150 mm, disponível nos detalhes de pedidos conferidos e despachados. Inclui pedido, nota, destinatário, canal, transportadora, rastreio quando informado, unidades e conferente.
+- Code128 com checksum, quiet zones e compactação de identificadores numéricos pares pelo conjunto C. Usa a chave NF-e quando disponível, senão o número do pedido. O código pode ser lido na busca existente.
+- Pré-visualização, impressão pelo navegador e opção de salvar PDF no diálogo de impressão. Imprimir ou reimprimir não altera status, estoque ou número de volumes. Não há confirmação automática de impressão física.
+- Exportação CSV dos pedidos da aba e filtros atuais, disponível para supervisor/admin, com UTF-8 BOM, separador ponto e vírgula e proteção contra fórmulas em campos externos. Chaves NF-e recebem apóstrofo para preservar seus 44 dígitos em planilhas.
+- Declaração dos tipos de ambiente do Vite.
+
+As etiquetas são internas, não etiquetas de postagem. No modo demonstração isso aparece também na impressão. Identificadores incompatíveis com Code128 bloqueiam o botão de impressão em vez de gerar código incorreto.
+
+A ausência de src/routeTree.gen.ts na lista de arquivos versionados não comprova erro de build: vite.config.ts já inclui o plugin gerador do TanStack. O arquivo deve ser produzido automaticamente em dev/build e não deve ser escrito manualmente.
+
+### Trabalho restante
+
+Parte 2: integração Bling v3 com OAuth e tokens protegidos, Edge Functions, filas/retry, importação e sincronização, configurações de estoque mestre, etiquetas reais da transportadora e registro de despacho.
+
+Parte 3: edição de produtos, recebimento por bipagem, inventário e estornos, Storage e fotos, auditoria ampliada, administração de usuários, notificações, relatórios e paginação operacional. Esses recursos ainda não estão implementados.
+
+A configuração existente continua necessária para o ambiente compartilhado. Esta continuação não modifica o SQL nem pressupõe migrations aplicadas. Não houve execução de build ou testes. Antes de produção, validar também a leitura das etiquetas na impressora e leitor usados na bancada, a impressão de uma única página, o fechamento do diálogo por Escape, a navegação por teclado e a abertura dos CSV em planilhas sem execução de fórmulas.
 
 O repositório originalmente continha somente um README de campanha. A aplicação adicionada usa React, TypeScript, Vite, TanStack Router e Tailwind. O README original foi preservado.
 
 ## Entregas e limites
 
 1. Esta entrega: base executável, modo de demonstração, Auth Supabase, roles, produtos, códigos alternativos no cadastro, Expedição, importação de XML, bipagem unitária, pausa, desfazer, divergência textual, liberação por supervisor, baixa transacional e consulta básica de movimentações.
-2. Próxima etapa: etiquetas/Code128/QR/impressão, editor de modelos, inventário completo, recebimento por bipagem, estornos, CSV, edição de produtos, fotos e políticas do Storage, zerar item com auditoria, vincular código durante conferência, lote permitido por perfil e configurações de finalização.
+2. Disponíveis na continuação: etiqueta interna Code128 com impressão e CSV de pedidos filtrados. Ainda pendentes: etiquetas de transportadora/QR, editor de modelos, inventário completo, recebimento por bipagem, estornos, demais exportações CSV, edição de produtos, fotos e políticas do Storage, zerar item com auditoria, vincular código durante conferência, lote permitido por perfil e configurações de finalização.
 3. Integração: ErpConnector, Bling v3, OAuth, secrets, fila/retry, importação de produtos, cron, webhook validado, logs, situações configuráveis e fonte da verdade do estoque.
 4. Notificações, rastreio, templates, relatórios/exportações e administração de usuários pela interface.
 
@@ -47,7 +69,7 @@ Para supervisores, use `supervisor`. Para remover privilégios, use `conferente`
 - Bipe `1042`, `3512` ou a chave fictícia de 44 dígitos `1` para abrir o primeiro exemplo. Busca exata consulta os pedidos carregados independentemente dos filtros; códigos ambíguos nunca abrem um pedido arbitrário.
 - Bipe `7891000000015` cinco vezes e `7891000000022` duas vezes. Também são aceitos `LAPIS-HB` e `CADERNO-80`.
 - Uma sexta unidade de lápis deve ser recusada; código desconhecido e produto fora do pedido geram alerta e evento persistido no backend.
-- A confirmação é explícita: botão ou F9. Não imprime etiqueta nesta etapa.
+- A confirmação é explícita: botão ou F9. Depois da conclusão, o botão Imprimir etiqueta interna abre a pré-visualização. A impressão é manual e não constitui despacho ou emissão de etiqueta de transportadora.
 - F2 foca leitor, F4 desfaz o último bipe da sessão ativa, F8 pausa preservando quantidades. O foco retorna após leituras e cliques no fundo da bancada, sem impedir o acesso aos botões.
 - Leituras são enfileiradas no navegador e processadas individualmente. Sem conexão não há confirmação otimista nem bipagem offline. Após erro de rede, confira o contador antes de repetir a leitura, pois uma resposta pode se perder depois de o servidor confirmar a transação.
 - Supervisor/admin podem liberar um pedido travado ou com divergência; a sessão anterior é encerrada e o operador antigo não consegue continuar escrevendo.
