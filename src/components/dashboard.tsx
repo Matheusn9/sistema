@@ -39,6 +39,9 @@ function duration(value: number) {
   if (seconds < 3600) return `${Math.floor(seconds / 60)}min ${seconds % 60}s`;
   return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}min`;
 }
+function DashboardArrow() {
+  return <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="ml-1 inline-block h-5 w-5 shrink-0 align-middle"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>;
+}
 function groupOrders(orders: Order[], field: 'channel' | 'carrier') {
   const groups = new Map<string, { name: string; total: number; pending: number }>();
   for (const order of orders) {
@@ -120,7 +123,7 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
           }
         }}>Exportar pedidos CSV</Button>}
         <Button variant="secondary" disabled={blocked} onClick={() => { void refreshDashboard(); }}>{refreshing ? 'Atualizando…' : 'Atualizar dados'}</Button>
-        <Button disabled={blocked} onClick={() => onOrders()}>Ir para expedição →</Button>
+        <Button disabled={blocked} onClick={() => onOrders()}>Ir para expedição <DashboardArrow /></Button>
       </div>
     </div>
 
@@ -152,13 +155,13 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
         <h2 className="text-base font-bold">Prontos para despacho</h2>
         <p className="mt-3 text-4xl font-bold tabular-nums">{number(counts.checked)}</p>
         <p className="mb-5 mt-3 text-sm">Pedidos conferidos que ainda aguardam o registro de despacho.</p>
-        <Button className="mt-auto" variant="secondary" disabled={blocked || !counts.checked} onClick={() => onOrders('checked')}>Ver pedidos conferidos →</Button>
+        <Button className="mt-auto" variant="secondary" disabled={blocked || !counts.checked} onClick={() => onOrders('checked')}>Ver pedidos conferidos <DashboardArrow /></Button>
       </article>
       <article className="flex flex-col rounded-2xl border border-teal-200 bg-teal-50 p-5 text-teal-950">
         <h2 className="text-base font-bold">Despachados no recorte</h2>
         <p className="mt-3 text-4xl font-bold tabular-nums">{number(counts.shipped)}</p>
         <p className="mb-5 mt-3 text-sm">{shippingProgress === null ? 'Sem pedidos não cancelados para calcular a taxa.' : `${shippingProgress}% dos pedidos não cancelados. O filtro usa a emissão, não a data de despacho.`}</p>
-        <Button className="mt-auto" variant="secondary" disabled={blocked || !counts.shipped} onClick={() => onOrders('shipped')}>Consultar despachados →</Button>
+        <Button className="mt-auto" variant="secondary" disabled={blocked || !counts.shipped} onClick={() => onOrders('shipped')}>Consultar despachados <DashboardArrow /></Button>
       </article>
       <article className={`rounded-2xl border p-5 ${previousPending.length ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-border bg-card'}`}>
         <h2 className="text-base font-bold">Pendências de dias anteriores</h2>
@@ -171,7 +174,7 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="status-title">
         <h2 id="status-title" className="text-xl font-bold">Fila por status</h2><p className="mt-1 text-sm text-muted-foreground">Selecione uma situação para ver os pedidos.</p>
-        <div className="mt-5 space-y-2">{statuses.map(status => <button key={status} disabled={blocked} onClick={() => onOrders(status)} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-border px-4 py-3 text-left hover:bg-slate-50 disabled:opacity-50"><span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${statusColors[status]}`} /><span className="flex-1 font-semibold">{statusLabels[status]}</span><span className="text-xl font-bold tabular-nums">{number(counts[status])}</span><span className="w-12 text-right text-xs text-muted-foreground">{orders.length ? Math.round(counts[status] / orders.length * 100) : 0}%</span><span aria-hidden="true">→</span></button>)}</div>
+        <div className="mt-5 space-y-2">{statuses.map(status => <button key={status} disabled={blocked} onClick={() => onOrders(status)} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-border px-4 py-3 text-left hover:bg-slate-50 disabled:opacity-50"><span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${statusColors[status]}`} /><span className="flex-1 font-semibold">{statusLabels[status]}</span><span className="text-xl font-bold tabular-nums">{number(counts[status])}</span><span className="w-12 text-right text-xs text-muted-foreground">{orders.length ? Math.round(counts[status] / orders.length * 100) : 0}%</span><DashboardArrow /></button>)}</div>
       </section>
       <section className="flex flex-col rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="units-title">
         <h2 id="units-title" className="text-xl font-bold">Progresso das unidades</h2><p className="mt-1 text-sm text-muted-foreground">Quantidades dos pedidos não cancelados no recorte.</p>
@@ -202,7 +205,7 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
       </div>
       {readyToShip.length ? <ul className="divide-y divide-border">{readyToShip.map(order => <li key={order.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
         <div className="min-w-0 flex-1"><p className="font-bold">Pedido #{order.number}</p><p className="break-words text-sm text-muted-foreground">{order.customer_name}</p><p className="mt-1 break-words text-sm">{order.carrier || 'Transportadora não informada'} · {order.tracking_code ? `Rastreio: ${order.tracking_code}` : 'Sem rastreio'}</p></div>
-        <Button variant="secondary" disabled={blocked} aria-label={`Ver detalhes do pedido conferido ${order.number}`} onClick={() => onOrder(order)}>Ver detalhes →</Button>
+        <Button variant="secondary" disabled={blocked} aria-label={`Ver detalhes do pedido conferido ${order.number}`} onClick={() => onOrder(order)}>Ver detalhes <DashboardArrow /></Button>
       </li>)}</ul> : <p className="mx-5 mb-5 rounded-xl bg-slate-50 p-6 text-center text-muted-foreground">Nenhum pedido conferido aguardando despacho neste recorte.</p>}
       <p className="border-t border-border p-5 text-xs text-muted-foreground">O registro manual de despacho fica nos detalhes, disponível para gestores no ambiente compartilhado. Abrir um pedido não altera seu status nem seu estoque.</p>
     </section>
