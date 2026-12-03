@@ -3,13 +3,55 @@
 @tailwind utilities;
 
 @layer base {
+  :root { color-scheme: dark; }
   body { @apply m-0 bg-background text-foreground antialiased; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
-  button, input, select, textarea { @apply focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300; }
+  button, input, select, textarea { @apply focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-400; }
   button { touch-action: manipulation; }
-  select, textarea { @apply rounded-xl border border-border bg-white p-3 text-base; }
+  select, textarea { @apply rounded-xl border border-border bg-card p-3 text-base text-foreground; }
+  select:disabled, textarea:disabled { @apply bg-muted text-muted-foreground; }
   th { @apply whitespace-nowrap px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-muted-foreground; }
-  td { @apply border-t border-slate-100 px-4 py-4; }
+  td { @apply border-t border-border px-4 py-4; }
 }
 
-@keyframes confirmed { from { background: #bbf7d0; } to { background: white; } }
+/* Adapta as cores utilitárias existentes sem alterar as cores da etiqueta. */
+@layer utilities {
+  @media screen {
+    .bg-slate-50, .bg-slate-100, .bg-slate-200 { @apply bg-muted; }
+    .text-slate-500, .text-slate-600, .text-slate-700 { @apply text-muted-foreground; }
+    .text-slate-900 { @apply text-foreground; }
+    .border-slate-100, .border-slate-200 { @apply border-border; }
+    .hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover { @apply bg-slate-700; }
+
+    .bg-sky-50, .bg-sky-100 { @apply bg-sky-950; }
+    .text-sky-900, .text-sky-950 { @apply text-sky-200; }
+    .border-sky-200 { @apply border-sky-700; }
+    .hover\:bg-sky-50:hover { @apply bg-sky-900; }
+
+    .bg-emerald-50, .bg-emerald-100 { @apply bg-emerald-950; }
+    .text-emerald-700, .text-emerald-900, .text-emerald-950 { @apply text-emerald-300; }
+    .border-emerald-200, .border-emerald-300 { @apply border-emerald-700; }
+
+    .bg-red-50, .bg-red-100 { @apply bg-red-950; }
+    .text-red-700, .text-red-900, .text-red-950 { @apply text-red-300; }
+    .border-red-300, .border-red-400 { @apply border-red-700; }
+
+    .bg-amber-50, .bg-amber-100 { @apply bg-amber-950; }
+    .text-amber-950 { @apply text-amber-200; }
+    .border-amber-200, .border-amber-300 { @apply border-amber-700; }
+
+    .bg-teal-50 { @apply bg-teal-950; }
+    .text-teal-950 { @apply text-teal-200; }
+    .border-teal-200, .border-teal-300 { @apply border-teal-700; }
+  }
+}
+
+@keyframes confirmed { from { background: #064e3b; } to { background: #0f172a; } }
 .scan-success { animation: confirmed 650ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-success { animation: none; }
+}
+
+@media print {
+  :root { color-scheme: light; }
+}

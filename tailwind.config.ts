@@ -5,10 +5,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#f1f5f9', foreground: '#0f172a',
-        primary: '#0369a1', 'primary-foreground': '#ffffff',
-        muted: '#e2e8f0', 'muted-foreground': '#475569',
-        border: '#cbd5e1', card: '#ffffff', destructive: '#b91c1c',
+        background: '#020617', foreground: '#f1f5f9',
+        primary: '#38bdf8', 'primary-foreground': '#082f49',
+        muted: '#1e293b', 'muted-foreground': '#cbd5e1',
+        border: '#475569', card: '#0f172a', destructive: '#b91c1c',
       },
     },
   },
