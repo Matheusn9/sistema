@@ -22,12 +22,12 @@ interface DashboardProps {
 
 const statuses: Status[] = ['awaiting', 'checking', 'checked', 'shipped', 'divergence', 'cancelled'];
 const statusColors: Record<Status, string> = {
-  awaiting: 'bg-slate-500',
-  checking: 'bg-sky-600',
-  checked: 'bg-emerald-600',
-  shipped: 'bg-teal-700',
-  divergence: 'bg-red-600',
-  cancelled: 'bg-slate-300',
+  awaiting: 'bg-slate-400',
+  checking: 'bg-sky-400',
+  checked: 'bg-emerald-400',
+  shipped: 'bg-teal-300',
+  divergence: 'bg-red-400',
+  cancelled: 'bg-slate-500',
 };
 const isDone = (order: Order) => order.status === 'checked' || order.status === 'shipped';
 const isPending = (order: Order) => ['awaiting', 'checking', 'divergence'].includes(order.status);
@@ -127,7 +127,7 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
       </div>
     </div>
 
-    {feedback && <div role={feedback.ok ? 'status' : 'alert'} className={`rounded-xl border p-4 text-sm font-semibold ${feedback.ok ? 'border-emerald-300 bg-emerald-50 text-emerald-950' : 'border-red-300 bg-red-50 text-red-950'}`}>{feedback.message}</div>}
+    {feedback && <div role={feedback.ok ? 'status' : 'alert'} className={`rounded-xl border p-4 text-sm font-semibold ${feedback.ok ? 'border-emerald-700 bg-emerald-950 text-emerald-200' : 'border-red-700 bg-red-950 text-red-200'}`}>{feedback.message}</div>}
 
     <section aria-label="Filtros do dashboard" className="space-y-4 rounded-2xl border border-border bg-card p-5">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -141,29 +141,29 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
       </div>
     </section>
 
-    {!orders.length && <div role="status" className="rounded-2xl border border-sky-200 bg-sky-50 p-6 text-sky-950"><h2 className="text-lg font-bold">Nenhum pedido neste recorte</h2><p className="mt-2">Ajuste os filtros ou acesse a Expedição para importar pedidos. Os indicadores abaixo não incluem dados fictícios adicionais.</p></div>}
+    {!orders.length && <div role="status" className="rounded-2xl border border-sky-700 bg-sky-950 p-6 text-sky-200"><h2 className="text-lg font-bold">Nenhum pedido neste recorte</h2><p className="mt-2">Ajuste os filtros ou acesse a Expedição para importar pedidos. Os indicadores abaixo não incluem dados fictícios adicionais.</p></div>}
 
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <article className="rounded-2xl border border-border bg-card p-5"><h2 className="text-sm font-semibold text-muted-foreground">Pedidos no recorte</h2><p className="mt-3 text-4xl font-bold tabular-nums">{number(orders.length)}</p><p className="mt-3 text-sm text-muted-foreground">{number(counts.cancelled)} cancelados incluídos</p>{manager && <p className="mt-1 text-sm font-semibold">{money(validOrders.reduce((sum, order) => sum + order.total, 0))} em pedidos não cancelados</p>}</article>
       <article className="rounded-2xl border border-border bg-card p-5"><h2 className="text-sm font-semibold text-muted-foreground">Pendentes de conferência</h2><p className="mt-3 text-4xl font-bold tabular-nums text-primary">{number(pending.length)}</p><p className="mt-3 text-sm text-muted-foreground">Aguardando, em conferência ou com divergência</p></article>
-      <article className="rounded-2xl border border-border bg-card p-5"><h2 className="text-sm font-semibold text-muted-foreground">Conferência concluída</h2><p className="mt-3 text-4xl font-bold tabular-nums text-emerald-700">{completion === null ? '—' : `${completion}%`}</p><p className="mt-3 text-sm text-muted-foreground">{number(done.length)} de {number(validOrders.length)} pedidos não cancelados, incluindo despachados</p></article>
+      <article className="rounded-2xl border border-border bg-card p-5"><h2 className="text-sm font-semibold text-muted-foreground">Conferência concluída</h2><p className="mt-3 text-4xl font-bold tabular-nums text-emerald-300">{completion === null ? '—' : `${completion}%`}</p><p className="mt-3 text-sm text-muted-foreground">{number(done.length)} de {number(validOrders.length)} pedidos não cancelados, incluindo despachados</p></article>
       <article className="rounded-2xl border border-border bg-card p-5"><h2 className="text-sm font-semibold text-muted-foreground">Tempo médio de conferência</h2><p className="mt-3 text-4xl font-bold tabular-nums">{averageDuration === null ? '—' : duration(averageDuration)}</p><p className="mt-3 text-sm text-muted-foreground">{durations.length ? `${number(durations.length)} pedidos concluídos com tempo registrado` : 'Sem tempos de conclusão registrados'}</p></article>
     </div>
 
     <section aria-label="Prioridades da expedição" className="grid gap-4 lg:grid-cols-3">
-      <article className="flex flex-col rounded-2xl border border-sky-200 bg-sky-50 p-5 text-sky-950">
+      <article className="flex flex-col rounded-2xl border border-sky-700 bg-sky-950 p-5 text-sky-200">
         <h2 className="text-base font-bold">Prontos para despacho</h2>
-        <p className="mt-3 text-4xl font-bold tabular-nums">{number(counts.checked)}</p>
+        <p className="mt-3 text-4xl font-bold tabular-nums text-sky-300">{number(counts.checked)}</p>
         <p className="mb-5 mt-3 text-sm">Pedidos conferidos que ainda aguardam o registro de despacho.</p>
         <Button className="mt-auto" variant="secondary" disabled={blocked || !counts.checked} onClick={() => onOrders('checked')}>Ver pedidos conferidos <DashboardArrow /></Button>
       </article>
-      <article className="flex flex-col rounded-2xl border border-teal-200 bg-teal-50 p-5 text-teal-950">
+      <article className="flex flex-col rounded-2xl border border-teal-700 bg-teal-950 p-5 text-teal-200">
         <h2 className="text-base font-bold">Despachados no recorte</h2>
-        <p className="mt-3 text-4xl font-bold tabular-nums">{number(counts.shipped)}</p>
+        <p className="mt-3 text-4xl font-bold tabular-nums text-teal-300">{number(counts.shipped)}</p>
         <p className="mb-5 mt-3 text-sm">{shippingProgress === null ? 'Sem pedidos não cancelados para calcular a taxa.' : `${shippingProgress}% dos pedidos não cancelados. O filtro usa a emissão, não a data de despacho.`}</p>
         <Button className="mt-auto" variant="secondary" disabled={blocked || !counts.shipped} onClick={() => onOrders('shipped')}>Consultar despachados <DashboardArrow /></Button>
       </article>
-      <article className={`rounded-2xl border p-5 ${previousPending.length ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-border bg-card'}`}>
+      <article className={`rounded-2xl border p-5 ${previousPending.length ? 'border-amber-700 bg-amber-950 text-amber-200' : 'border-border bg-card'}`}>
         <h2 className="text-base font-bold">Pendências de dias anteriores</h2>
         <p className="mt-3 text-4xl font-bold tabular-nums">{number(previousPending.length)}</p>
         <p className="mt-3 text-sm">Pedidos do recorte emitidos antes de hoje e ainda não conferidos. Não representa atraso de entrega ou prazo contratado.</p>
@@ -174,19 +174,19 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="status-title">
         <h2 id="status-title" className="text-xl font-bold">Fila por status</h2><p className="mt-1 text-sm text-muted-foreground">Selecione uma situação para ver os pedidos.</p>
-        <div className="mt-5 space-y-2">{statuses.map(status => <button key={status} disabled={blocked} onClick={() => onOrders(status)} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-border px-4 py-3 text-left hover:bg-slate-50 disabled:opacity-50"><span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${statusColors[status]}`} /><span className="flex-1 font-semibold">{statusLabels[status]}</span><span className="text-xl font-bold tabular-nums">{number(counts[status])}</span><span className="w-12 text-right text-xs text-muted-foreground">{orders.length ? Math.round(counts[status] / orders.length * 100) : 0}%</span><DashboardArrow /></button>)}</div>
+        <div className="mt-5 space-y-2">{statuses.map(status => <button key={status} disabled={blocked} onClick={() => onOrders(status)} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left text-foreground transition-colors hover:bg-muted disabled:opacity-50"><span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${statusColors[status]}`} /><span className="flex-1 font-semibold">{statusLabels[status]}</span><span className="text-xl font-bold tabular-nums">{number(counts[status])}</span><span className="w-12 text-right text-xs text-muted-foreground">{orders.length ? Math.round(counts[status] / orders.length * 100) : 0}%</span><DashboardArrow /></button>)}</div>
       </section>
       <section className="flex flex-col rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="units-title">
         <h2 id="units-title" className="text-xl font-bold">Progresso das unidades</h2><p className="mt-1 text-sm text-muted-foreground">Quantidades dos pedidos não cancelados no recorte.</p>
         <div className="my-6 rounded-2xl bg-slate-950 p-6 text-white"><p className="text-sm font-semibold text-slate-300">Unidades bipadas / esperadas</p><p className="mt-3 text-4xl font-bold tabular-nums">{number(scanned)} <span className="text-xl text-slate-300">/ {number(expected)}</span></p><div role="progressbar" aria-label="Unidades conferidas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(unitProgress)} className="mt-5 h-4 overflow-hidden rounded-full bg-slate-700"><div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${unitProgress}%` }} /></div><p className="mt-3 text-sm text-slate-300">{number(remaining)} unidades ainda não bipadas</p></div>
-        <div className={`rounded-xl border p-5 ${counts.divergence ? 'border-red-300 bg-red-50 text-red-950' : 'border-emerald-200 bg-emerald-50 text-emerald-950'}`}><h3 className="text-lg font-bold">{counts.divergence ? `${number(counts.divergence)} pedidos com divergência` : 'Nenhuma divergência no recorte'}</h3><p className="mt-2 text-sm">{counts.divergence ? 'Revise as ocorrências antes de retomar a conferência. A liberação continua restrita aos gestores.' : 'Acompanhe a fila para identificar novas ocorrências.'}</p>{counts.divergence > 0 && <Button className="mt-4" variant="secondary" disabled={blocked} onClick={() => onOrders('divergence')}>Ver divergências</Button>}</div>
+        <div className={`rounded-xl border p-5 ${counts.divergence ? 'border-red-700 bg-red-950 text-red-200' : 'border-emerald-700 bg-emerald-950 text-emerald-200'}`}><h3 className="text-lg font-bold">{counts.divergence ? `${number(counts.divergence)} pedidos com divergência` : 'Nenhuma divergência no recorte'}</h3><p className="mt-2 text-sm">{counts.divergence ? 'Revise as ocorrências antes de retomar a conferência. A liberação continua restrita aos gestores.' : 'Acompanhe a fila para identificar novas ocorrências.'}</p>{counts.divergence > 0 && <Button className="mt-4" variant="secondary" disabled={blocked} onClick={() => onOrders('divergence')}>Ver divergências</Button>}</div>
         <p className="mt-5 text-sm text-muted-foreground">Unidades bipadas não significam pedido finalizado. A conclusão continua exigindo validação na bancada.</p>
       </section>
     </div>
 
     <section className="rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="trend-title">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="trend-title" className="text-xl font-bold">Pedidos por emissão · 7 dias</h2><p className="mt-1 text-sm text-muted-foreground">De {shortDate(days[0].key)} a {shortDate(anchor)} · mantém canal e transportadora. Clique em um dia para filtrar o painel.</p></div><span className="rounded-full bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-900">{number(days.reduce((sum, day) => sum + day.total, 0))} pedidos</span></div>
-      <div className="mt-6 grid grid-cols-7 gap-1 sm:gap-4">{days.map(day => <button key={day.key} aria-pressed={date === day.key} aria-label={`${shortDate(day.key)}: ${day.total} pedidos, ${day.done} conferidos ou despachados. Filtrar esta data.`} onClick={() => onDateChange(day.key)} className={`flex min-w-0 flex-col items-center rounded-xl px-1 pb-3 pt-2 hover:bg-sky-50 ${date === day.key ? 'bg-sky-50 ring-2 ring-inset ring-sky-500' : 'bg-slate-50'}`}><span className="mb-2 text-sm font-bold tabular-nums">{number(day.total)}</span><span className="flex h-32 w-full items-end justify-center border-b border-slate-200"><span className="w-5 rounded-t-md bg-sky-600 sm:w-10" style={{ height: `${day.total / maxDay * 100}%` }} /></span><span className="mt-3 text-xs font-semibold sm:text-sm">{shortDate(day.key)}</span></button>)}</div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="trend-title" className="text-xl font-bold">Pedidos por emissão · 7 dias</h2><p className="mt-1 text-sm text-muted-foreground">De {shortDate(days[0].key)} a {shortDate(anchor)} · mantém canal e transportadora. Clique em um dia para filtrar o painel.</p></div><span className="rounded-full bg-sky-950 px-3 py-2 text-sm font-semibold text-sky-200">{number(days.reduce((sum, day) => sum + day.total, 0))} pedidos</span></div>
+      <div className="mt-6 grid grid-cols-7 gap-1 sm:gap-4">{days.map(day => <button key={day.key} aria-pressed={date === day.key} aria-label={`${shortDate(day.key)}: ${day.total} pedidos, ${day.done} conferidos ou despachados. Filtrar esta data.`} onClick={() => onDateChange(day.key)} className={`flex min-w-0 flex-col items-center rounded-xl px-1 pb-3 pt-2 text-foreground transition-colors hover:bg-sky-950 ${date === day.key ? 'bg-sky-950 ring-2 ring-inset ring-sky-400' : 'bg-muted'}`}><span className="mb-2 text-sm font-bold tabular-nums">{number(day.total)}</span><span className="flex h-32 w-full items-end justify-center border-b border-border"><span className="w-5 rounded-t-md bg-sky-400 sm:w-10" style={{ height: `${day.total / maxDay * 100}%` }} /></span><span className="mt-3 text-xs font-semibold sm:text-sm">{shortDate(day.key)}</span></button>)}</div>
       <p className="mt-4 text-xs text-muted-foreground">Volume de pedidos pela emissão da NF-e, incluindo cancelados; não representa conclusões realizadas em cada dia.</p>
     </section>
 
