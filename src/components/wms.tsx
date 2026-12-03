@@ -35,6 +35,12 @@ function ModuleIcon({ name }: { name: string }) {
     orders: 'M3 17H2V5h12v12H7 M14 9h4l4 4v4h-2 M14 17h2 M18 9v4h4 M7 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M20 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
     products: 'M12 3 3 8v9l9 5 9-5V8z M3 8l9 5 9-5 M12 13v9 M7.5 5.5l9 5v4',
     stock: 'M3 21V8l9-5 9 5v13 M1 21h22 M7 21V11h10v10 M7 15h10 M7 18h10',
+    awaiting: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l3 2',
+    checking: 'M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5 M7 8v8 M10 8v8 M14 8v8 M17 8v8',
+    checked: 'M9 3h6v4H9z M9 5H5v16h14V5h-4 M8 14l3 3 5-6',
+    shipped: 'M3 7h11v13H3z M3 11h11 M7 7v4 M16 7h6 M19 4l3 3-3 3',
+    divergence: 'M12 3 2 21h20z M12 9v5 M12 17v1',
+    cancelled: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M9 9l6 6 M15 9l-6 6',
     users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 3a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-3.87',
   };
   return <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0"><path d={paths[name]} /></svg>;
@@ -217,8 +223,38 @@ export function Wms() {
 
   return <div className="min-h-screen bg-background text-foreground">
     {demo && <div className="bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-950">DEMONSTRAÇÃO LOCAL • dados apenas neste navegador • sem Bling, envio ou estoque real <button className="ml-3 min-h-8 font-bold underline disabled:opacity-50" disabled={disabled} onClick={() => { if (confirm('Apagar os dados da demonstração e restaurar os exemplos?')) { try { setStore(resetDemo()); setActiveId(null); setNotice(null); } catch (e) { setNotice({ ok: false, message: messageOf(e) }); } } }}>Restaurar exemplos</button></div>}
-    <header className="border-b border-slate-800 bg-slate-950 text-white"><div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-8"><div className="flex items-center gap-3"><span className="rounded-xl bg-sky-500 px-3 py-2 text-2xl font-black text-slate-950">E.</span><div><p className="text-lg font-bold">Expedição</p><p className="text-xs text-slate-300">Cada unidade. Um bipe. Sem dúvida.</p></div></div><nav className="flex flex-wrap gap-2" aria-label="Módulos">{(['dashboard', 'orders', ...(manager ? ['products', 'stock'] : []), ...(role === 'admin' && !demo ? ['users'] : [])] as const).map(item => <button key={item} disabled={!!activeId || disabled} onClick={() => setSection(item as typeof section)} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold disabled:opacity-50 ${section === item ? 'bg-primary text-primary-foreground' : 'text-slate-200 hover:bg-slate-800'}`}><ModuleIcon name={item} />{item === 'dashboard' ? 'Dashboard' : item === 'orders' ? 'Expedição' : item === 'products' ? 'Produtos' : item === 'users' ? 'Usuários' : 'Estoque'}</button>)}</nav><div className="flex items-center gap-4 text-sm"><div className="hidden text-right sm:block"><p className="max-w-56 truncate font-semibold">{demo ? 'Operador demonstração' : user?.email}</p><p className="capitalize text-slate-300">{role || 'Carregando perfil'}</p></div>{supabase && <button className="min-h-12 rounded-lg px-3 text-slate-200 underline disabled:opacity-50" disabled={disabled || !!activeId} onClick={() => { void signOut(); }}>{demo ? 'Login' : 'Sair'}</button>}</div></div></header>
-    <main className="mx-auto max-w-[1500px] space-y-6 p-5 lg:p-8">
+    <header className="border-b border-slate-800 bg-slate-950 text-white"><div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-8"><div className="flex items-center gap-3"><span className="rounded-xl bg-sky-500 px-3 py-2 text-2xl font-black text-slate-950">E.</span><div><p className="text-lg font-bold">Expedição</p><p className="text-xs text-slate-300">Cada unidade. Um bipe. Sem dúvida.</p></div></div><div className="flex items-center gap-4 text-sm"><div className="hidden text-right sm:block"><p className="max-w-56 truncate font-semibold">{demo ? 'Operador demonstração' : user?.email}</p><p className="capitalize text-slate-300">{role || 'Carregando perfil'}</p></div>{supabase && <button className="min-h-12 rounded-lg px-3 text-slate-200 underline disabled:opacity-50" disabled={disabled || !!activeId} onClick={() => { void signOut(); }}>{demo ? 'Login' : 'Sair'}</button>}</div></div></header>
+    <div className="mx-auto max-w-[1500px] lg:flex lg:items-start">
+      <aside className="border-b border-border bg-card p-4 lg:sticky lg:top-0 lg:max-h-screen lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-5" aria-label="Menu lateral">
+        <nav className="space-y-6" aria-label="Módulos e filas de pedidos">
+          <div>
+            <p className="mb-3 px-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Módulos</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+              {(['dashboard', 'orders', ...(manager ? ['products', 'stock'] : []), ...(role === 'admin' && !demo ? ['users'] : [])] as const).map(item => {
+                const selected = section === item && (item !== 'orders' || !status);
+                return <button key={item} type="button" aria-current={selected ? 'page' : undefined} disabled={!!activeId || disabled} onClick={() => {
+                  setSection(item as typeof section);
+                  if (item === 'orders') { setStatus(''); setTab('open'); setSearch(''); }
+                }} className={`inline-flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted'}`}><ModuleIcon name={item} />{item === 'dashboard' ? 'Dashboard' : item === 'orders' ? 'Expedição' : item === 'products' ? 'Produtos' : item === 'users' ? 'Usuários' : 'Estoque'}</button>;
+              })}
+            </div>
+          </div>
+          <div className="border-t border-border pt-5">
+            <p className="mb-3 px-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Filas de pedidos</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+              {(['awaiting', 'checking', 'checked', 'shipped', 'divergence', 'cancelled'] as const).map(nextStatus => {
+                const nextTab = nextStatus === 'checked' || nextStatus === 'shipped' ? 'done' : 'open';
+                const selected = section === 'orders' && status === nextStatus && tab === nextTab;
+                return <button key={nextStatus} type="button" aria-current={selected ? 'page' : undefined} disabled={!!activeId || disabled} onClick={() => {
+                  setSection('orders'); setStatus(nextStatus); setTab(nextTab); setSearch('');
+                }} className={`inline-flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted'}`}><ModuleIcon name={nextStatus} />{nextStatus === 'checked' ? 'Conferidos' : nextStatus === 'shipped' ? 'Despachados' : nextStatus === 'divergence' ? 'Divergências' : nextStatus === 'cancelled' ? 'Cancelados' : statusLabels[nextStatus]}</button>;
+              })}
+            </div>
+            <p className="mt-4 px-3 text-xs leading-relaxed text-muted-foreground">Os atalhos mantêm os filtros de data, canal e transportadora.</p>
+          </div>
+        </nav>
+      </aside>
+      <main className="min-w-0 flex-1 space-y-6 p-5 lg:p-8">
       {feedback}
       {!loaded || !role ? <section className="rounded-2xl border border-border bg-card p-10 text-center"><h1 className="text-xl font-bold">{role ? 'Carregando a operação' : 'Aguardando perfil de acesso'}</h1><p className="mt-3 text-muted-foreground">A aplicação da migration e o perfil são necessários para usar o ambiente compartilhado.</p><Button className="mt-5" variant="secondary" onClick={() => setRefreshVersion(v => v + 1)}>Tentar carregar dados</Button></section> : active ? <section className="space-y-6" onClick={event => { if (checking && !(event.target as HTMLElement).closest('button,input,select,textarea,a')) scanRef.current?.focus(); }}>
         <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Bancada de conferência</p><h1 className="mt-1 text-3xl font-bold">Pedido #{active.number} <span className="text-xl font-medium text-muted-foreground">/ NF {active.invoice_number}</span></h1><p className="mt-2 text-lg">{active.customer_name}</p><p className="text-sm text-muted-foreground">{active.channel} · {active.carrier}</p></div><div className="flex items-center gap-3"><Badge status={active.status} /><Button variant="secondary" disabled={disabled} onClick={() => { if (checking) void pause(); else { setActiveId(null); setSearch(''); } }}>{checking ? 'Pausar e voltar' : 'Voltar à Expedição'}</Button><Button variant="secondary" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); else void document.documentElement.requestFullscreen?.().catch(() => {}); }}>Tela cheia</Button></div></div>
@@ -270,6 +306,7 @@ export function Wms() {
       </> : null}
       <footer className="py-4 text-center text-xs text-muted-foreground">WMS • Datas em America/Sao_Paulo · {demo ? 'Ambiente de demonstração, sem garantia multiusuário' : 'Operação Supabase com bloqueio e validação no servidor'}</footer>
       {labelOpen && active && ['checked', 'shipped'].includes(active.status) && <OrderLabel order={active} items={activeItems} demo={demo} onClose={closeLabel} />}
-    </main>
+      </main>
+    </div>
   </div>;
 }
