@@ -106,7 +106,7 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
   const maxDay = Math.max(1, ...days.map(day => day.total));
   const oldest = [...pending].sort((a, b) => a.order_date.localeCompare(b.order_date) || a.number.localeCompare(b.number, 'pt-BR', { numeric: true })).slice(0, 5);
 
-  return <section className="space-y-6 rounded-2xl bg-violet-50 p-4 text-foreground sm:p-6 [&_.border-border]:border-violet-200 [&_.text-primary]:text-violet-700 [&_.bg-primary]:bg-violet-700 [&_.bg-primary:hover]:bg-violet-800 [&_.bg-sky-600]:bg-violet-600 [&_.bg-sky-400]:bg-violet-400 [&_.bg-sky-50]:bg-violet-100 [&_.border-sky-200]:border-violet-200 [&_.text-sky-950]:text-violet-950 [&_.text-sky-900]:text-violet-900 [&_.ring-sky-500]:ring-violet-500 [&_.bg-slate-950]:bg-violet-950 [&_.bg-slate-700]:bg-violet-800 [&_.text-slate-300]:text-violet-200" aria-labelledby="dashboard-title" aria-busy={refreshing}>
+  return <section className="space-y-6 rounded-2xl bg-blue-50 p-4 text-foreground sm:p-6 [&_.border-border]:border-blue-200 [&_.text-primary]:text-blue-700 [&_.bg-primary]:bg-blue-700 [&_.bg-primary:hover]:bg-blue-800 [&_.bg-sky-600]:bg-blue-600 [&_.bg-sky-400]:bg-blue-400 [&_.bg-sky-50]:bg-blue-100 [&_.border-sky-200]:border-blue-200 [&_.text-sky-950]:text-blue-950 [&_.text-sky-900]:text-blue-900 [&_.ring-sky-500]:ring-blue-500 [&_.bg-slate-950]:bg-blue-950 [&_.bg-slate-700]:bg-blue-800 [&_.text-slate-300]:text-blue-200" aria-labelledby="dashboard-title" aria-busy={refreshing}>
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div>
         <p className="text-sm font-bold uppercase tracking-wider text-primary">Visão da operação</p>
