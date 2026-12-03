@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { exportOrders } from '@/lib/export-orders';
 import { money, statusLabels, today, type Order, type Status, type Store } from '@/lib/model';
 
 interface DashboardProps {
@@ -14,6 +15,7 @@ interface DashboardProps {
   onChannelChange: (value: string) => void;
   onCarrierChange: (value: string) => void;
   onOrders: (status?: Status) => void;
+  onOrder: (order: Order) => void;
   onStock: () => void;
   onRefresh: () => Promise<void>;
 }
@@ -49,9 +51,22 @@ function groupOrders(orders: Order[], field: 'channel' | 'carrier') {
   return [...groups.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'pt-BR'));
 }
 
-export function Dashboard({ store, date, channel, carrier, manager, disabled, onDateChange, onChannelChange, onCarrierChange, onOrders, onStock, onRefresh }: DashboardProps) {
+export function Dashboard({ store, date, channel, carrier, manager, disabled, onDateChange, onChannelChange, onCarrierChange, onOrders, onOrder, onStock, onRefresh }: DashboardProps) {
   const [refreshing, setRefreshing] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const blocked = disabled || refreshing;
+
+  async function refreshDashboard() {
+    setRefreshing(true);
+    setFeedback(null);
+    try {
+      await onRefresh();
+    } catch (error) {
+      setFeedback({ ok: false, message: error instanceof Error ? error.message : 'Não foi possível atualizar o painel. Tente novamente.' });
+    } finally {
+      setRefreshing(false);
+    }
+  }
   const segmentOrders = store.orders.filter(order => (!channel || order.channel === channel) && (!carrier || order.carrier === carrier));
   const orders = segmentOrders.filter(order => !date || order.order_date === date);
   const counts = Object.fromEntries(statuses.map(status => [status, orders.filter(order => order.status === status).length])) as Record<Status, number>;
@@ -65,7 +80,14 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
   const items = store.order_items.filter(item => orderIds.has(item.order_id));
   const expected = items.reduce((sum, item) => sum + item.quantity, 0);
   const scanned = items.reduce((sum, item) => sum + item.scanned, 0);
-  const unitProgress = expected ? Math.min(100, Math.max(0, scanned / expected * 100)) : 0;
+  const matched = items.reduce((sum, item) => sum + Math.min(Math.max(0, item.scanned), item.quantity), 0);
+  const remaining = items.reduce((sum, item) => sum + Math.max(0, item.quantity - item.scanned), 0);
+  const unitProgress = expected ? Math.min(100, Math.max(0, matched / expected * 100)) : 0;
+  const previousPending = pending.filter(order => order.order_date < today());
+  const shippingProgress = validOrders.length ? Math.round(counts.shipped / validOrders.length * 100) : null;
+  const readyToShip = orders.filter(order => order.status === 'checked')
+    .sort((a, b) => (a.finished_at || a.order_date).localeCompare(b.finished_at || b.order_date))
+    .slice(0, 5);
   const channels = groupOrders(orders, 'channel');
   const carriers = groupOrders(orders, 'carrier');
   const lowStock = store.products.filter(product => product.stock <= 0 || product.stock < product.min_stock)
@@ -89,10 +111,20 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
         <p className="mt-2 text-muted-foreground">Acompanhe a fila, identifique pendências e mantenha a bancada em movimento.</p>
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button variant="secondary" disabled={blocked} onClick={async () => { setRefreshing(true); try { await onRefresh(); } finally { setRefreshing(false); } }}>{refreshing ? 'Atualizando…' : 'Atualizar dados'}</Button>
+        {manager && <Button variant="secondary" disabled={blocked || !orders.length} onClick={() => {
+          try {
+            exportOrders(orders, store.order_items);
+            setFeedback({ ok: true, message: 'CSV gerado com todos os status dos filtros deste painel. Contém dados de clientes; compartilhe apenas com pessoas autorizadas.' });
+          } catch (error) {
+            setFeedback({ ok: false, message: error instanceof Error ? error.message : 'Não foi possível exportar os pedidos.' });
+          }
+        }}>Exportar pedidos CSV</Button>}
+        <Button variant="secondary" disabled={blocked} onClick={() => { void refreshDashboard(); }}>{refreshing ? 'Atualizando…' : 'Atualizar dados'}</Button>
         <Button disabled={blocked} onClick={() => onOrders()}>Ir para expedição →</Button>
       </div>
     </div>
+
+    {feedback && <div role={feedback.ok ? 'status' : 'alert'} className={`rounded-xl border p-4 text-sm font-semibold ${feedback.ok ? 'border-emerald-300 bg-emerald-50 text-emerald-950' : 'border-red-300 bg-red-50 text-red-950'}`}>{feedback.message}</div>}
 
     <section aria-label="Filtros do dashboard" className="space-y-4 rounded-2xl border border-border bg-card p-5">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -115,6 +147,27 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
       <article className="rounded-2xl border border-border bg-card p-5"><h2 className="text-sm font-semibold text-muted-foreground">Tempo médio de conferência</h2><p className="mt-3 text-4xl font-bold tabular-nums">{averageDuration === null ? '—' : duration(averageDuration)}</p><p className="mt-3 text-sm text-muted-foreground">{durations.length ? `${number(durations.length)} pedidos concluídos com tempo registrado` : 'Sem tempos de conclusão registrados'}</p></article>
     </div>
 
+    <section aria-label="Prioridades da expedição" className="grid gap-4 lg:grid-cols-3">
+      <article className="flex flex-col rounded-2xl border border-sky-200 bg-sky-50 p-5 text-sky-950">
+        <h2 className="text-base font-bold">Prontos para despacho</h2>
+        <p className="mt-3 text-4xl font-bold tabular-nums">{number(counts.checked)}</p>
+        <p className="mb-5 mt-3 text-sm">Pedidos conferidos que ainda aguardam o registro de despacho.</p>
+        <Button className="mt-auto" variant="secondary" disabled={blocked || !counts.checked} onClick={() => onOrders('checked')}>Ver pedidos conferidos →</Button>
+      </article>
+      <article className="flex flex-col rounded-2xl border border-teal-200 bg-teal-50 p-5 text-teal-950">
+        <h2 className="text-base font-bold">Despachados no recorte</h2>
+        <p className="mt-3 text-4xl font-bold tabular-nums">{number(counts.shipped)}</p>
+        <p className="mb-5 mt-3 text-sm">{shippingProgress === null ? 'Sem pedidos não cancelados para calcular a taxa.' : `${shippingProgress}% dos pedidos não cancelados. O filtro usa a emissão, não a data de despacho.`}</p>
+        <Button className="mt-auto" variant="secondary" disabled={blocked || !counts.shipped} onClick={() => onOrders('shipped')}>Consultar despachados →</Button>
+      </article>
+      <article className={`rounded-2xl border p-5 ${previousPending.length ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-border bg-card'}`}>
+        <h2 className="text-base font-bold">Pendências de dias anteriores</h2>
+        <p className="mt-3 text-4xl font-bold tabular-nums">{number(previousPending.length)}</p>
+        <p className="mt-3 text-sm">Pedidos do recorte emitidos antes de hoje e ainda não conferidos. Não representa atraso de entrega ou prazo contratado.</p>
+        {date && <Button className="mt-4" variant="secondary" disabled={blocked} onClick={() => onDateChange('')}>Analisar todas as datas</Button>}
+      </article>
+    </section>
+
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="status-title">
         <h2 id="status-title" className="text-xl font-bold">Fila por status</h2><p className="mt-1 text-sm text-muted-foreground">Selecione uma situação para ver os pedidos.</p>
@@ -122,7 +175,7 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
       </section>
       <section className="flex flex-col rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="units-title">
         <h2 id="units-title" className="text-xl font-bold">Progresso das unidades</h2><p className="mt-1 text-sm text-muted-foreground">Quantidades dos pedidos não cancelados no recorte.</p>
-        <div className="my-6 rounded-2xl bg-slate-950 p-6 text-white"><p className="text-sm font-semibold text-slate-300">Unidades bipadas / esperadas</p><p className="mt-3 text-4xl font-bold tabular-nums">{number(scanned)} <span className="text-xl text-slate-300">/ {number(expected)}</span></p><div role="progressbar" aria-label="Unidades conferidas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(unitProgress)} className="mt-5 h-4 overflow-hidden rounded-full bg-slate-700"><div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${unitProgress}%` }} /></div><p className="mt-3 text-sm text-slate-300">{number(Math.max(0, expected - scanned))} unidades ainda não bipadas</p></div>
+        <div className="my-6 rounded-2xl bg-slate-950 p-6 text-white"><p className="text-sm font-semibold text-slate-300">Unidades bipadas / esperadas</p><p className="mt-3 text-4xl font-bold tabular-nums">{number(scanned)} <span className="text-xl text-slate-300">/ {number(expected)}</span></p><div role="progressbar" aria-label="Unidades conferidas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(unitProgress)} className="mt-5 h-4 overflow-hidden rounded-full bg-slate-700"><div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${unitProgress}%` }} /></div><p className="mt-3 text-sm text-slate-300">{number(remaining)} unidades ainda não bipadas</p></div>
         <div className={`rounded-xl border p-5 ${counts.divergence ? 'border-red-300 bg-red-50 text-red-950' : 'border-emerald-200 bg-emerald-50 text-emerald-950'}`}><h3 className="text-lg font-bold">{counts.divergence ? `${number(counts.divergence)} pedidos com divergência` : 'Nenhuma divergência no recorte'}</h3><p className="mt-2 text-sm">{counts.divergence ? 'Revise as ocorrências antes de retomar a conferência. A liberação continua restrita aos gestores.' : 'Acompanhe a fila para identificar novas ocorrências.'}</p>{counts.divergence > 0 && <Button className="mt-4" variant="secondary" disabled={blocked} onClick={() => onOrders('divergence')}>Ver divergências</Button>}</div>
         <p className="mt-5 text-sm text-muted-foreground">Unidades bipadas não significam pedido finalizado. A conclusão continua exigindo validação na bancada.</p>
       </section>
@@ -139,9 +192,20 @@ export function Dashboard({ store, date, channel, carrier, manager, disabled, on
       <section className="rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="carriers-title"><h2 id="carriers-title" className="text-xl font-bold">Carga por transportadora</h2><p className="mt-1 text-sm text-muted-foreground">As cinco maiores por volume. Pendentes ainda precisam concluir a conferência.</p><ul className="mt-5 space-y-3">{carriers.slice(0, 5).map(group => <li key={group.name} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4"><p className="min-w-0 break-words font-semibold">{group.name}</p><div className="text-right"><p className="font-bold tabular-nums">{number(group.total)} pedidos</p><p className="text-sm text-muted-foreground">{number(group.pending)} pendentes</p></div></li>)}</ul>{!carriers.length && <p className="mt-5 rounded-xl bg-slate-50 p-6 text-center text-muted-foreground">Nenhuma transportadora para exibir.</p>}{carriers.length > 5 && <p className="mt-4 text-sm text-muted-foreground">Outras transportadoras: {number(carriers.slice(5).reduce((sum, group) => sum + group.total, 0))} pedidos.</p>}</section>
     </div>
 
-    <section className="overflow-hidden rounded-2xl border border-border bg-card" aria-labelledby="pending-title"><div className="p-5 sm:p-6"><h2 id="pending-title" className="text-xl font-bold">Pendências mais antigas</h2><p className="mt-1 text-sm text-muted-foreground">Até cinco pedidos do recorte, ordenados pela data de emissão. O atalho abre todos os pedidos do mesmo status.</p></div>{oldest.length ? <div className="overflow-x-auto"><table className="w-full"><thead className="bg-slate-50"><tr><th scope="col">Pedido / cliente</th><th scope="col">Emissão</th><th scope="col">Status</th><th scope="col">Ação</th></tr></thead><tbody>{oldest.map(order => <tr key={order.id}><td><p className="font-bold">#{order.number}</p><p className="text-sm text-muted-foreground">{order.customer_name}</p></td><td className="whitespace-nowrap text-sm">{shortDate(order.order_date)}/{order.order_date.slice(0, 4)}</td><td><span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${order.status === 'divergence' ? 'bg-red-100 text-red-900' : 'bg-sky-50 text-sky-900'}`}>{statusLabels[order.status]}</span></td><td><Button variant="secondary" disabled={blocked} onClick={() => onOrders(order.status)}>Ver fila</Button></td></tr>)}</tbody></table></div> : <p className="mx-5 mb-5 rounded-xl bg-emerald-50 p-6 text-center text-emerald-950">Nenhuma conferência pendente nos filtros selecionados.</p>}</section>
+    <section className="overflow-hidden rounded-2xl border border-border bg-card" aria-labelledby="pending-title"><div className="p-5 sm:p-6"><h2 id="pending-title" className="text-xl font-bold">Pendências mais antigas</h2><p className="mt-1 text-sm text-muted-foreground">Até cinco pedidos do recorte, ordenados pela data de emissão. Os detalhes abrem sem iniciar ou reservar a conferência.</p></div>{oldest.length ? <div className="overflow-x-auto"><table className="w-full"><thead className="bg-slate-50"><tr><th scope="col">Pedido / cliente</th><th scope="col">Emissão</th><th scope="col">Status</th><th scope="col">Ação</th></tr></thead><tbody>{oldest.map(order => <tr key={order.id}><td><p className="font-bold">#{order.number}</p><p className="text-sm text-muted-foreground">{order.customer_name}</p></td><td className="whitespace-nowrap text-sm">{shortDate(order.order_date)}/{order.order_date.slice(0, 4)}</td><td><span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${order.status === 'divergence' ? 'bg-red-100 text-red-900' : 'bg-sky-50 text-sky-900'}`}>{statusLabels[order.status]}</span></td><td><Button variant="secondary" disabled={blocked} aria-label={`Ver detalhes do pedido ${order.number}`} onClick={() => onOrder(order)}>Ver detalhes</Button></td></tr>)}</tbody></table></div> : <p className="mx-5 mb-5 rounded-xl bg-emerald-50 p-6 text-center text-emerald-950">Nenhuma conferência pendente nos filtros selecionados.</p>}</section>
 
     {manager && <section className="rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="stock-alert-title"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 id="stock-alert-title" className="text-xl font-bold">Atenção ao estoque <span className="ml-2 rounded-full bg-amber-100 px-3 py-1 text-base text-amber-950">{number(lowStock.length)}</span></h2><p className="mt-1 text-sm text-muted-foreground">Catálogo carregado completo, independente dos filtros de pedidos. Produtos sem saldo ou abaixo do mínimo.</p></div><Button variant="secondary" disabled={blocked} onClick={onStock}>Gerenciar estoque</Button></div>{lowStock.length ? <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{lowStock.slice(0, 6).map(product => <article key={product.id} className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950"><p className="font-mono text-sm font-bold">{product.sku}</p><h3 className="mt-1 font-semibold">{product.description}</h3><p className="mt-3 text-sm">Saldo: <strong>{number(product.stock)}</strong> · Mínimo: {number(product.min_stock)}</p><p className="mt-1 text-xs">{product.stock <= 0 ? 'Sem saldo disponível' : 'Abaixo do mínimo'} · {product.location || 'Localização não definida'}</p></article>)}</div> : <p className="mt-5 rounded-xl bg-emerald-50 p-6 text-center text-emerald-950">Nenhum produto sem saldo ou abaixo do mínimo.</p>}{lowStock.length > 6 && <p className="mt-4 text-sm text-muted-foreground">Exibindo 6 de {number(lowStock.length)} alertas. Consulte o catálogo para ver todos os produtos.</p>}</section>}
-    <p className="text-center text-xs leading-relaxed text-muted-foreground">Indicadores calculados com os dados carregados pelo WMS. As taxas usam o status atual dos pedidos emitidos no recorte, não a data de conclusão. Sem integração de despacho ou métricas do Bling neste painel.</p>
+    <section className="overflow-hidden rounded-2xl border border-border bg-card" aria-labelledby="dispatch-title">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
+        <div><h2 id="dispatch-title" className="text-xl font-bold">Próximos despachos</h2><p className="mt-1 text-sm text-muted-foreground">Até cinco pedidos conferidos do recorte, priorizando a conclusão mais antiga. Sem horário registrado, usa a emissão.</p></div>
+        <Button variant="secondary" disabled={blocked || !counts.checked} onClick={() => onOrders('checked')}>Ver todos os conferidos</Button>
+      </div>
+      {readyToShip.length ? <ul className="divide-y divide-border">{readyToShip.map(order => <li key={order.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
+        <div className="min-w-0 flex-1"><p className="font-bold">Pedido #{order.number}</p><p className="break-words text-sm text-muted-foreground">{order.customer_name}</p><p className="mt-1 break-words text-sm">{order.carrier || 'Transportadora não informada'} · {order.tracking_code ? `Rastreio: ${order.tracking_code}` : 'Sem rastreio'}</p></div>
+        <Button variant="secondary" disabled={blocked} aria-label={`Ver detalhes do pedido conferido ${order.number}`} onClick={() => onOrder(order)}>Ver detalhes →</Button>
+      </li>)}</ul> : <p className="mx-5 mb-5 rounded-xl bg-slate-50 p-6 text-center text-muted-foreground">Nenhum pedido conferido aguardando despacho neste recorte.</p>}
+      <p className="border-t border-border p-5 text-xs text-muted-foreground">O registro manual de despacho fica nos detalhes, disponível para gestores no ambiente compartilhado. Abrir um pedido não altera seu status nem seu estoque.</p>
+    </section>
+    <p className="text-center text-xs leading-relaxed text-muted-foreground">Indicadores calculados com os dados carregados pelo WMS. As taxas usam o status atual dos pedidos emitidos no recorte, não a data de conclusão ou despacho. Despachos registrados no WMS não confirmam entrega ao destinatário. Sem métricas ou sincronização com o Bling neste painel.</p>
   </section>;
 }

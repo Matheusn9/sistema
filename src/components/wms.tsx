@@ -227,6 +227,15 @@ export function Wms() {
         onCarrierChange={setCarrier}
         onRefresh={refresh}
         onStock={() => setSection('stock')}
+        onOrder={order => {
+          setStatus(order.status);
+          setTab(order.status === 'checked' || order.status === 'shipped' ? 'done' : 'open');
+          setSearch('');
+          setSection('orders');
+          setActiveId(order.id);
+          setCode('');
+          setLabelOpen(false);
+        }}
         onOrders={nextStatus => {
           setStatus(nextStatus || '');
           setTab(nextStatus === 'checked' || nextStatus === 'shipped' ? 'done' : 'open');
