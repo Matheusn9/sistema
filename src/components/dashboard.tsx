@@ -40,7 +40,7 @@ function duration(value: number) {
   return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}min`;
 }
 function DashboardArrow() {
-  return <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="ml-1 inline-block h-4 w-4 shrink-0 align-middle"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>;
+  return <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="ml-1 inline-block h-3 w-3 shrink-0 align-middle"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>;
 }
 function groupOrders(orders: Order[], field: 'channel' | 'carrier') {
   const groups = new Map<string, { name: string; total: number; pending: number }>();
